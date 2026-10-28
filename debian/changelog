@@ -1,3 +1,23 @@
+sg-mail (0.1.0-15) unstable; urgency=medium
+
+  * Microsoft accounts on Thunderbird 159: a DavMail gateway that stops
+    answering is started again quietly, as before. Thunderbird 159 passes
+    an alert's server key (onAlert(message, serverKey, silent)), not its
+    URL; taken as a URL it had no host, and Thunderbird's own "Could not
+    connect to mail server 127.0.0.1" dialog came through. Both forms are
+    understood. Gate davmail-perf, mutant davmail-perf-alert-key.
+  * Automatic replies on the server: ManageSieve is asked at the account's
+    own host again. Since Thunderbird 157 an incoming server's host is
+    .hostname (it was .hostName) and SG Mail asked at "undefined:4190"
+    unless a server was typed in. Gate autoreply, mutant
+    autoreply-hostname-old.
+  * Tests: Thunderbird 159 asks for MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 beside
+    -remote-allow-system-access before Marionette may use its chrome
+    context; every gate stopped at start ("System access is required") and
+    the release kept Thunderbird 158.
+
+ -- Stained Glass OS <ke7oxh@gmail.com>  Tue, 27 Oct 2026 18:53:58 -0700
+
 sg-mail (0.1.0-14) unstable; urgency=medium
 
   * Tests: the three mutants that survived a mutation run on Thunderbird 157

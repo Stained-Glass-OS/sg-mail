@@ -597,6 +597,8 @@ function removeDavmailCollections(key, port) {
 const SG_MUTANT_DAVMAIL_ITIP = false;
 const SG_MUTANT_DAVMAIL_NO_PROBE = false;
 const SG_MUTANT_DAVMAIL_ALERTS = false;
+const SG_MUTANT_ALERT_URL_ONLY = false;
+const SG_MUTANT_HOSTNAME_OLD = false;
 let prefetchPausedUntil = 0;
 // An invitation answered on a Microsoft calendar (through DavMail): Exchange
 // has put the meeting in the calendar itself already (tentative), under its
@@ -736,14 +738,46 @@ function davmailMailPrefs(server) {
 const gatewayListeners = new Set();
 const gatewayTrouble = new Map();        // link name -> [times]
 
-function gatewayOfUrl(url) {
-  let host, port;
+// The alert's server: Thunderbird 159 passes its key (onAlert(message,
+// serverKey, silent)), older ones the URL. Taken as a URL, a key has no host,
+// and every gateway alert came through as Thunderbird's own dialog
+// ("Could not connect to mail server 127.0.0.1").
+// an incoming server's host: .hostName up to Thunderbird 140, .hostname from 157
+function serverHost(server) {
+  if (SG_MUTANT_HOSTNAME_OLD) return server.hostName;
+  return server.hostname || server.hostName || "";
+}
+
+function hostPortOf(where) {
+  if (typeof where === "string") {
+    try {
+      const s = MailServices.accounts.getIncomingServer(where);
+      if (s) return { host: serverHost(s), port: s.port };
+    } catch (e) {
+      // not an incoming server's key
+    }
+    try {
+      const o = MailServices.outgoingServer.servers.find(sv => sv.key === where);
+      if (o) {
+        const smtp = o.QueryInterface(Ci.nsISmtpServer);
+        return { host: smtp.hostname, port: smtp.port };
+      }
+    } catch (e) {
+      // nor an outgoing one's
+    }
+    return null;
+  }
   try {
-    host = url.host;
-    port = url.port;
+    return { host: where.host, port: where.port };
   } catch (e) {
     return null;
   }
+}
+
+function gatewayOf(where) {
+  const hp = SG_MUTANT_ALERT_URL_ONLY && typeof where === "string" ? null : hostPortOf(where);
+  if (!hp) return null;
+  const { host, port } = hp;
   if (host !== "127.0.0.1" && host !== "localhost") return null;
   for (const pref of Services.prefs.getChildList(DAVMAIL_PREF)) {
     const link = davmailLink(pref.slice(DAVMAIL_PREF.length));
@@ -770,8 +804,8 @@ async function healGateway(link) {
 
 const gatewayAlerts = {
   QueryInterface: ChromeUtils.generateQI(["nsIMsgUserFeedbackListener"]),
-  onAlert(message, url) {
-    const link = url ? gatewayOfUrl(url) : null;
+  onAlert(message, where) {
+    const link = where ? gatewayOf(where) : null;
     if (!link || SG_MUTANT_DAVMAIL_ALERTS) return false;
     const recent = (gatewayTrouble.get(link.name) || []).filter(t => Date.now() - t < 120000);
     if (recent.length >= 3) return false;       // it keeps failing: say so
@@ -1154,7 +1188,7 @@ async function sieveFor(accountId, where) {
   const server = account.incomingServer;
   if (server.type !== "imap") throw new ExtensionError("Automatic replies on the server need an IMAP account");
   if (server.authMethod === Ci.nsMsgAuthMethod.OAuth2) throw new ExtensionError("This account signs in with its provider's page (OAuth2): SG Mail cannot reach its server's rules");
-  let host = server.hostName, port = 4190;
+  let host = serverHost(server), port = 4190;
   if (where) {
     const m = String(where).match(/^\s*\[?([^\]\s]+?)\]?(?::(\d+))?\s*$/);
     if (m) {
@@ -1164,7 +1198,7 @@ async function sieveFor(accountId, where) {
   }
   let password = server.password;
   if (!password) {
-    const l = await davPassword("imap://" + server.hostName, server.username);
+    const l = await davPassword("imap://" + serverHost(server), server.username);
     password = l && l.password;
   }
   if (!password) throw new ExtensionError("SG Mail does not know this account's password yet: get mail once first");

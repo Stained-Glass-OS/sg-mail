@@ -548,7 +548,9 @@ postmaster_address = postmaster@example.test
         self.xvfb = subprocess.Popen(["Xvfb", ":91", "-screen", "0", "1600x1000x24", "-nolisten", "tcp"], stderr=subprocess.DEVNULL)
         time.sleep(0.8)
         self.procs.append(self.xvfb)
-        env = dict(self.user_env(), DISPLAY=":91", SG_MAIL_TEST_OUT=self.out, MOZ_CRASHREPORTER_DISABLE="1", TZ=self.tz, LANG="C.UTF-8")
+        env = dict(self.user_env(), DISPLAY=":91", SG_MAIL_TEST_OUT=self.out, MOZ_CRASHREPORTER_DISABLE="1", TZ=self.tz, LANG="C.UTF-8",
+                   # Thunderbird 159 asks for this as well as -remote-allow-system-access
+                   MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1")
         os.makedirs(env["XDG_RUNTIME_DIR"], mode=0o700, exist_ok=True)
         os.makedirs(env["HOME"], exist_ok=True)
         if hold_calendar:

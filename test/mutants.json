@@ -1160,6 +1160,22 @@
   "why": "Thunderbird's 127.0.0.1 dialog, and no restart of the gateway"
  },
  {
+  "name": "autoreply-hostname-old",
+  "gate": "autoreply-gate.py",
+  "file": "experiments/parent.js",
+  "find": "const SG_MUTANT_HOSTNAME_OLD = false;",
+  "replace": "const SG_MUTANT_HOSTNAME_OLD = true;",
+  "why": "the account's host read as .hostName (Thunderbird 140's): ManageSieve asked at undefined:4190"
+ },
+ {
+  "name": "davmail-perf-alert-key",
+  "gate": "davmail-perf-gate.py",
+  "file": "experiments/parent.js",
+  "find": "const SG_MUTANT_ALERT_URL_ONLY = false;",
+  "replace": "const SG_MUTANT_ALERT_URL_ONLY = true;",
+  "why": "Thunderbird 159's alert (its server's key, not a URL) not known for the gateway's: the 127.0.0.1 dialog"
+ },
+ {
   "name": "davmail-perf-no-yield",
   "gate": "davmail-perf-gate.py",
   "file": "ui/js/reader.js",

@@ -78,6 +78,8 @@ try:
     open_dialog()
     w = where()
     g.check("only while SG Mail is running" in w, "nothing at the usual port (4190): the dialog says SG Mail would answer from here", w)
+    # the account's own host (Thunderbird 157 renamed .hostName to .hostname: it was "undefined:4190")
+    g.check("127.0.0.1:4190" in w, "...asked at the account's own server (127.0.0.1:4190)", w)
     env.ui("type", selector=".modal #ar-server", value=f"127.0.0.1:{SIEVE_PORT}")
     env.ui("click", selector=".modal button", text="Check")
     w = where()
