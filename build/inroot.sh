@@ -22,6 +22,17 @@ CWD=${SG_CWD:-$PWD}
 # SG_NONET=lan: first the namespaces and the card (unshare, as root inside),
 # then this script again in them (SG_LAN_INSIDE: the caller's ids passed on)
 if [ "${SG_NONET:-}" = lan ] && [ -z "${SG_LAN_INSIDE:-}" ]; then
+    # The user manager makes cgroups under ours: it must be the caller's own.
+    # A login session's scope is root's (session-N.scope): run from it (the
+    # release, from a terminal) every davmail gate said "the systemd user
+    # manager did not come up" and Thunderbird 161 was kept out of next34.
+    # Then a scope of the caller's own user manager, delegated to it.
+    cg=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)
+    if [ -z "${SG_LAN_SCOPED:-}" ] && [ -z "${SG_MUTANT_LAN_NO_SCOPE:-}" ] && [ ! -w "$cg" ] && \
+            systemctl --user show-environment >/dev/null 2>&1; then
+        SG_LAN_SCOPED=1; export SG_LAN_SCOPED
+        exec systemd-run --user --scope --quiet --collect -p Delegate=yes sh "$0" "$@"
+    fi
     SG_LAN_INSIDE="$(id -un):$(id -u):$(id -gn):$(id -g)" SG_CWD=$CWD
     export SG_LAN_INSIDE SG_CWD
     exec unshare --user --map-root-user --net --pid --fork --mount-proc --kill-child sh -c \
